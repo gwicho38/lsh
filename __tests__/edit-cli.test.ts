@@ -199,9 +199,13 @@ describe('Edit/Sync CLI Commands', () => {
 
     it('errors when no key is configured anywhere reachable', async () => {
       delete process.env.LSH_SECRETS_KEY;
-      // No local .env, and HOME is unset so the global ~/.env fallback can't resolve either.
+      // No local .env, no ~/.env, and no saved key. LSH_HOME must point at an empty folder, because
+      // os.homedir() ignores a change to process.env.HOME here and finds the real saved key.
       const originalHome = process.env.HOME;
-      delete process.env.HOME;
+      const originalLshHome = process.env.LSH_HOME;
+      const emptyHome = fs.mkdtempSync(path.join(testDir, 'home-'));
+      process.env.HOME = emptyHome;
+      process.env.LSH_HOME = emptyHome;
 
       try {
         await newProgram().parseAsync(['node', 'test', 'sync', '--key']);
@@ -210,6 +214,8 @@ describe('Edit/Sync CLI Commands', () => {
       } finally {
         if (originalHome === undefined) delete process.env.HOME;
         else process.env.HOME = originalHome;
+        if (originalLshHome === undefined) delete process.env.LSH_HOME;
+        else process.env.LSH_HOME = originalLshHome;
       }
     });
   });
