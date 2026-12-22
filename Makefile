@@ -201,12 +201,12 @@ test: ## Run all tests
 
 .PHONY: ci-native
 ci-native: ## Push gate on this machine, with no Docker (mcli runs it in place of act)
-	@[ -d $(NODE_MODULES) ] || npm ci
+	npm ci --no-audit --no-fund
 	npm run typecheck
 	npm run lint
 	npm run build
 	@# The tests must not read or change the real ~/.lsh, ~/.config/lsh or ~/.env.
-	@home=$$(mktemp -d); trap 'rm -rf "$$home"' EXIT; env -u LSH_HOME -u LSH_SECRETS_KEY HOME="$$home" npm test -- --forceExit
+	@home=$$(mktemp -d) || exit 1; trap 'rm -rf "$$home"' EXIT; env -u LSH_HOME -u LSH_SECRETS_KEY HOME="$$home" USERPROFILE="$$home" npm test -- --forceExit
 
 .PHONY: test-watch
 test-watch: ## Run tests in watch mode
